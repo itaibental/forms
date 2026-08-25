@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="h-full bg-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>מערכת חתימות הורים לסמינר - אפליקציית מובייל</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Heebo -->
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Heebo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        input, textarea {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        canvas {
+            touch-action: none;
+        }
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom, 1rem);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 9999px;
+        }
+        /* Active bottom tab highlighting */
+        .tab-active {
+            color: #4f46e5 !important;
+        }
+        .tab-active i {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-full flex flex-col justify-between overflow-x-hidden selection:bg-indigo-500 selection:text-white">
+
+    <!-- Mobile Top Navigation Header -->
+    <header class="bg-indigo-900 text-white sticky top-0 z-40 border-b border-indigo-800/80 shadow-md shrink-0">
+        <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2.5 space-x-reverse">
+                <div class="p-2 bg-indigo-700/60 rounded-xl border border-indigo-500/30">
+                    <i data-lucide="file-signature" class="w-5 h-5 text-indigo-200"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base tracking-tight leading-none">חתימת הורים מקוונת</h1>
+                    <p class="text-[11px] text-indigo-300 mt-0.5">סמינרים ופעילויות למידה</p>
+                </div>
+            </div>
+
+            <!-- Top Action Buttons -->
+            <div class="flex items-center gap-1.5">
+                <button onclick="window.enterFullScreenMode()" title="מסך מלא" class="p-2 bg-indigo-700/80 text-amber-300 border border-indigo-500/50 hover:bg-indigo-600 active:scale-95 rounded-xl transition-all flex items-center justify-center">
+                    <i data-lucide="maximize" class="w-4 h-4"></i>
+                </button>
+                <button onclick="window.openShareModal()" title="שתף טופס" class="p-2 bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 active:scale-95 rounded-xl transition-all">
+                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                </button>
+                <button id="adminAuthBtn" onclick="window.handleAuthButtonClick()" title="כניסת מנהל" class="p-2 bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 active:scale-95 rounded-xl transition-all">
+                    <i id="authBtnIcon" data-lucide="key-round" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Body -->
+    <main id="mainContainer" class="flex-grow max-w-md w-full mx-auto px-3 py-4 overflow-y-auto custom-scrollbar space-y-4">
+
+        <!-- SECTION 1: PARENT SIGNATURE FORM -->
+        <section id="parentFormSection" class="space-y-4">
+
+            <!-- Fullscreen Lock Banner -->
+            <div id="fullscreenLockBanner" class="bg-indigo-950 text-white p-3 rounded-2xl flex items-center justify-between border border-indigo-700/80 shadow-md">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 bg-amber-500/20 rounded-xl text-amber-400 border border-amber-500/30">
+                        <i data-lucide="lock" class="w-4 h-4 animate-pulse"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-xs text-amber-300">תצוגת נעילת יציאה מופעלת</h4>
+                        <p class="text-[10px] text-indigo-200">היציאה מהמסך חסומה עד לשליחת הטופס החתום</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.enterFullScreenMode()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-extrabold text-xs rounded-xl shadow transition-all flex items-center gap-1 shrink-0">
+                    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                    <span>מסך מלא</span>
+                </button>
+            </div>
+
+            <!-- Admin Live Edit Toolbar Banner -->
+            <div id="adminOnScreenToolbar" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3 shadow-sm space-y-2">
+                <div class="flex items-center gap-2 text-amber-900 text-xs font-bold">
+                    <i data-lucide="edit-3" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                    <span>מצב עריכה במסך פעיל!</span>
+                </div>
+                <p class="text-[11px] text-amber-800 leading-tight">ניתן ללחוץ על הטקסטים בטופס ולערוך אותם בלייב.</p>
+                <button onclick="window.saveOnScreenEdits()" class="w-full py-2 bg-amber-600 active:bg-amber-700 text-white font-bold rounded-xl text-xs shadow transition-all flex items-center justify-center gap-1">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>שמור שינויים עכשיו</span>
+                </button>
+            </div>
+
+            <!-- Sync & Status Badge -->
+            <div class="flex items-center justify-between text-[11px] bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-sm text-slate-600">
+                <span class="flex items-center gap-1.5 font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>מערכת פעילה לחתימה</span>
+                </span>
+                <button onclick="window.openShareModal()" class="text-indigo-600 font-bold flex items-center gap-1 hover:underline">
+                    <i data-lucide="share" class="w-3 h-3"></i>
+                    <span>שתף להורים</span>
+                </button>
+            </div>
+
+            <!-- Form Card Document -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200/80 overflow-hidden">
+                
+                <!-- Document Top Header -->
+                <div class="bg-gradient-to-br from-indigo-900 via-indigo-850 to-slate-900 text-white p-5 text-center relative">
+                    <!-- Logo Display -->
+                    <div id="displayLogoContainer" class="mb-3 flex justify-center">
+                        <img id="displayLogo" src="https://placehold.co/180x70/ffffff/4f46e5?text=לוגו+המוסד" alt="לוגו המוסד" class="h-12 object-contain bg-white/95 px-3 py-1 rounded-xl shadow-sm border border-white/20">
+                    </div>
+
+                    <h2 id="displayMainTitle" class="text-lg font-extrabold tracking-tight mb-1 transition-all outline-none rounded-lg p-1 leading-tight">אישור הורים ליציאה לסמינר השנתי</h2>
+                    <p id="displaySubtitle" class="text-indigo-200 text-xs font-light transition-all outline-none rounded-lg p-1">פרטים מלאים, הנחיות בטיחות וטופס הצהרה לחתימת הורי התלמיד/ה</p>
+                </div>
+
+                <div class="p-4 space-y-4">
+                    <!-- Info Box -->
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-1.5">
+                        <h3 class="font-bold text-slate-800 text-xs flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
+                            <i data-lucide="info" class="w-4 h-4 text-indigo-600"></i>
+                            <span>פרטי הפעילות והנחיות</span>
+                        </h3>
+                        <div id="displayDetails" class="text-slate-600 text-xs leading-relaxed whitespace-pre-line transition-all outline-none rounded-lg p-1">הרינו להודיעכם על יציאת השכבה לסמינר לימודי וחווייתי.
+תאריכים: 15-17 במרץ 2026.
+מקום: מדרשת שדה בוקר.
+היציאה מותנית באישור בריאות ובחתימת הורים כחוק. יש להצטייד בציוד אישי, כובע ונעלי הליכה נוחות.</div>
+                    </div>
+
+                    <!-- Input Form -->
+                    <form id="signatureForm" onsubmit="window.handleFormSubmit(event)" class="space-y-4">
+                        <div class="space-y-3 pt-1">
+                            <h3 class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                                <i data-lucide="user-check" class="w-4 h-4 text-indigo-600"></i>
+                                <span>פרטי התלמיד/ה וההורה החותם</span>
+                            </h3>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">שם מלא של התלמיד/ה *</label>
+                                <input type="text" id="studentName" required placeholder="לדוגמה: ישראל ישראלי" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none transition-all">
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">כיתה / שכבה *</label>
+                                <input type="text" id="studentClass" required placeholder="לדוגמה: כיתה י'1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none transition-all">
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">שם מלא של ההורה החותם *</label>
+                                <input type="text" id="parentName" required placeholder="לדוגמה: אברהם ישראלי" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none transition-all">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">ת"ז הורה *</label>
+                                    <input type="text" id="parentId" required placeholder="9 ספרות" pattern="[0-9]{8,9}" title="אנא הזן מספר ת&quot;ז תקין" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">טלפון *</label>
+                                    <input type="tel" id="parentPhone" required placeholder="050-0000000" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none transition-all">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">תאריך חתימה *</label>
+                                <input type="date" id="signDate" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none transition-all">
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">הערות רפואיות / תזונתיות (אם יש)</label>
+                                <textarea id="notes" rows="2" placeholder="אלרגיות, מזון טבעוני, תרופות..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none transition-all"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Terms Checkbox -->
+                        <div class="bg-amber-50/80 p-3 rounded-xl border border-amber-200">
+                            <label class="flex items-start gap-2 cursor-pointer">
+                                <input type="checkbox" id="declarationCheck" required class="mt-0.5 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 shrink-0">
+                                <span class="text-[11px] text-amber-900 leading-snug font-medium">
+                                    אני מצהיר/ה בזאת כי אני ההורה החוקי, קראתי את כל הפרטים וההנחיות, ואני מאשר/ת את יציאתו/ה לסמינר.
+                                </span>
+                            </label>
+                        </div>
+
+                        <!-- Touch Signature Canvas Box -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <label class="block text-[11px] font-bold text-slate-800">
+                                    חתימת ההורה (נא לחתום באצבע כאן) *
+                                </label>
+                                <button type="button" onclick="window.clearSignatureCanvas()" class="text-[11px] text-rose-600 hover:text-rose-700 flex items-center gap-1 font-bold">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                    <span>נקה חתימה</span>
+                                </button>
+                            </div>
+                            
+                            <div class="relative bg-white rounded-xl border-2 border-dashed border-slate-300 overflow-hidden focus-within:border-indigo-500 shadow-inner">
+                                <canvas id="signatureCanvas" class="w-full h-36 bg-white cursor-crosshair touch-none"></canvas>
+                                <div id="canvasPlaceholder" class="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-400 text-xs">
+                                    <span>חתום/י כאן בלחיצה או באצבע...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="pt-1">
+                            <button type="submit" id="submitBtn" class="w-full bg-emerald-600 active:bg-emerald-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 text-sm">
+                                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                <span>אישור ושליחת טופס חתום</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: ADMIN EDITOR -->
+        <section id="adminEditorSection" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+                <div class="bg-slate-900 text-white p-4 border-b border-slate-800 flex items-center justify-between">
+                    <h2 class="text-sm font-bold flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-4 h-4 text-indigo-400"></i>
+                        <span>עריכת תוכן הטופס (מנהל)</span>
+                    </h2>
+                    <button onclick="window.resetDefaultTemplate()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-medium border border-slate-700 transition-all flex items-center gap-1">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                        <span>איפוס</span>
+                    </button>
+                </div>
+
+                <form onsubmit="window.saveAdminSettings(event)" class="p-4 space-y-4">
+                    <!-- Logo Upload -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                        <label class="block text-xs font-bold text-slate-800">לוגו בראש העמוד</label>
+                        <div class="flex items-center gap-3">
+                            <div class="w-28 h-12 bg-white border border-slate-300 rounded-lg flex items-center justify-center p-1 overflow-hidden shrink-0">
+                                <img id="adminLogoPreview" src="https://placehold.co/180x70/ffffff/4f46e5?text=לוגו+המוסד" class="max-h-full max-w-full object-contain">
+                            </div>
+                            <label class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 shadow">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                <span>העלה לוגו</span>
+                                <input type="file" id="logoFileInput" accept="image/*" onchange="window.handleLogoUpload(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Firebase Custom Configuration Box -->
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                <i data-lucide="database" class="w-4 h-4 text-indigo-600"></i>
+                                <span>חיבור ל-Firebase אישי</span>
+                            </label>
+                            <span id="firebaseStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">לא מחובר</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 leading-tight">
+                            הדבק כאן את אובייקט ה-Config מתוך ה-Firebase Console שלך לשמירה וסנכרון נתונים בענן שלך:
+                        </p>
+                        <textarea id="customFirebaseConfigInput" rows="4" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-app.firebaseapp.com",
+  "projectId": "your-app-id",
+  "storageBucket": "your-app.firebasestorage.app",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}' class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono text-[11px] text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                        <div class="flex items-center gap-2 pt-1">
+                            <button type="button" onclick="window.saveCustomFirebaseConfig()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-lg text-xs font-bold shadow transition-all flex items-center gap-1">
+                                <i data-lucide="plug" class="w-3.5 h-3.5"></i>
+                                <span>חבר והפעל Firebase</span>
+                            </button>
+                            <button type="button" onclick="window.clearCustomFirebaseConfig()" class="px-3 py-1.5 bg-slate-200 text-slate-700 hover:bg-slate-300 rounded-lg text-xs font-bold transition-all">
+                                נקה חיבור
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Titles Input -->
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">כותרת ראשית *</label>
+                            <input type="text" id="adminMainTitle" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">כותרת משנית *</label>
+                            <input type="text" id="adminSubtitle" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">מידע ופרטים מפורטים *</label>
+                            <textarea id="adminDetails" rows="5" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs outline-none leading-relaxed"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex gap-2">
+                        <button type="button" onclick="window.switchTab('parent-form')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-600 text-xs font-bold">
+                            ביטול
+                        </button>
+                        <button type="submit" class="flex-1 py-2.5 bg-indigo-600 text-white font-bold rounded-xl shadow text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span>שמור אונליין</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- SECTION 3: DASHBOARD & SUBMISSIONS -->
+        <section id="dashboardSection" class="hidden space-y-3">
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                        <i data-lucide="file-check-2" class="w-4 h-4 text-emerald-600"></i>
+                        <span>חתימות שנאספו</span>
+                    </h2>
+                    <p class="text-[11px] text-slate-500">צפייה והורדת קבצי Word</p>
+                </div>
+                <button onclick="window.exportAllToWordZip()" class="px-3 py-2 bg-emerald-700 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    <span>הורד הכל (Word)</span>
+                </button>
+            </div>
+
+            <!-- Search Field -->
+            <div class="bg-white p-2.5 rounded-xl shadow-sm border border-slate-200 flex items-center gap-2">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                <input type="text" id="searchInput" onkeyup="window.filterSubmissions()" placeholder="חפש לפי שם, כיתה או ת''ז..." class="w-full text-xs bg-transparent outline-none">
+            </div>
+
+            <!-- Mobile Cards List Container -->
+            <div id="submissionsMobileCards" class="space-y-3">
+                <!-- Dynamic cards populated here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptySubmissionsState" class="p-8 text-center text-slate-400 bg-white rounded-2xl border border-slate-200 hidden">
+                <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 text-slate-300"></i>
+                <p class="font-bold text-slate-600 text-xs">עדיין לא נתקבלו חתימות במערכת</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Floating Bottom Navigation Bar for Mobile -->
+    <nav class="bg-white border-t border-slate-200/90 shadow-lg sticky bottom-0 z-40 pb-safe shrink-0">
+        <div class="max-w-md mx-auto grid grid-cols-3 h-14">
+            <button id="tabFormBtn" onclick="window.switchTab('parent-form')" class="flex flex-col items-center justify-center text-xs font-semibold text-indigo-600 tab-active transition-all">
+                <i data-lucide="pen-tool" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[11px]">טופס לחתימה</span>
+            </button>
+
+            <button id="tabAdminBtn" onclick="window.switchTab('admin-editor')" class="flex flex-col items-center justify-center text-xs font-semibold text-slate-400 hover:text-indigo-600 transition-all relative">
+                <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[11px]">עריכה</span>
+                <i id="adminLock1" data-lucide="lock" class="w-2.5 h-2.5 text-amber-500 absolute top-2 right-6"></i>
+            </button>
+
+            <button id="tabDashboardBtn" onclick="window.switchTab('dashboard')" class="flex flex-col items-center justify-center text-xs font-semibold text-slate-400 hover:text-indigo-600 transition-all relative">
+                <i data-lucide="users" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[11px]">חתימות</span>
+                <span id="submissionsBadge" class="bg-emerald-500 text-white text-[9px] px-1.5 py-0.2 rounded-full font-bold absolute top-1.5 left-5">0</span>
+                <i id="adminLock2" data-lucide="lock" class="w-2.5 h-2.5 text-amber-500 absolute top-2 right-6"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Password Auth Modal -->
+    <div id="passwordModal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden transform transition-all">
+            <div class="bg-slate-900 text-white p-4 flex items-center justify-between border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shield-lock" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="font-bold text-sm">כניסה לאזור מנהל</h3>
+                </div>
+                <button onclick="window.closePasswordModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="window.handlePasswordSubmit(event)" class="p-4 space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">הכנס סיסמת מנהל</label>
+                    <input type="password" id="adminPasswordInput" placeholder="הזן סיסמה..." required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none">
+                </div>
+                <div id="passwordError" class="hidden text-xs text-rose-600 font-bold flex items-center gap-1">
+                    <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                    <span>סיסמה שגויה, אנא נסה שוב.</span>
+                </div>
+                <div class="pt-1 flex justify-end gap-2">
+                    <button type="button" onclick="window.closePasswordModal()" class="px-3.5 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold">ביטול</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow">התחבר</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Mobile Native Web Share Modal -->
+    <div id="shareModal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-indigo-900 text-white p-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="share-2" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 class="font-bold text-sm">שיתוף הטופס להורים</h3>
+                </div>
+                <button onclick="window.closeShareModal()" class="text-indigo-200 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-3 overflow-y-auto custom-scrollbar text-xs">
+                <!-- Direct Native Share Button for Mobile -->
+                <button onclick="window.triggerNativeMobileShare()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl font-bold shadow flex items-center justify-center gap-2">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>שתף באפליקציות הנייד (Native Share)</span>
+                </button>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="window.shareViaWhatsApp()" class="py-2.5 bg-emerald-600 text-white rounded-xl font-bold flex items-center justify-center gap-1.5 shadow">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        <span>וואטסאפ</span>
+                    </button>
+                    <button onclick="window.shareViaEmail()" class="py-2.5 bg-slate-800 text-white rounded-xl font-bold flex items-center justify-center gap-1.5 shadow">
+                        <i data-lucide="mail" class="w-4 h-4"></i>
+                        <span>אימייל</span>
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">קישור ישיר לטופס</label>
+                    <div class="flex items-center gap-1.5">
+                        <input type="url" id="shareLinkInput" oninput="window.updateShareTargets()" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono outline-none">
+                        <button onclick="window.copyShareLink()" class="px-3 py-2 bg-indigo-600 text-white rounded-xl font-bold shrink-0">העתק</button>
+                    </div>
+                </div>
+
+                <div class="text-center pt-2 border-t border-slate-200">
+                    <p class="font-bold text-slate-600 mb-1">קוד QR לסריקה מהירה:</p>
+                    <img id="shareQrCode" src="" alt="קוד QR" class="w-32 h-32 mx-auto border border-slate-200 rounded-xl p-1 bg-white">
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 border-t border-slate-200 flex justify-end shrink-0">
+                <button onclick="window.closeShareModal()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">סגור</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Submission Modal -->
+    <div id="viewModal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-indigo-900 text-white p-4 flex items-center justify-between shrink-0">
+                <h3 class="font-bold text-sm flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-4 h-4 text-indigo-300"></i>
+                    <span>פרטי חתימת ההורה</span>
+                </h3>
+                <button onclick="window.closeModal()" class="text-indigo-200 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="modalContent" class="p-4 overflow-y-auto custom-scrollbar space-y-3 text-xs">
+                <!-- Content injected dynamically -->
+            </div>
+
+            <div class="bg-slate-50 p-3 border-t border-slate-200 flex items-center justify-between shrink-0">
+                <button onclick="window.closeModal()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">סגור</button>
+                <button id="modalDownloadWordBtn" class="px-4 py-2 bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow">
+                    <i data-lucide="file-down" class="w-4 h-4"></i>
+                    <span>הורד Word (.doc)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Overlay -->
+    <div id="toast" class="fixed bottom-16 right-4 left-4 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none max-w-md mx-auto">
+        <div id="toastInner" class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 space-x-reverse border border-slate-700">
+            <i id="toastIcon" data-lucide="check-circle" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+            <span id="toastMessage" class="text-xs font-bold">הפעולה בוצעה בהצלחה</span>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, collection, onSnapshot, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Application Global State
+        window.appState = {
+            template: {
+                mainTitle: "אישור הורים ליציאה לסמינר השנתי",
+                subtitle: "פרטים מלאים, הנחיות בטיחות וטופס הצהרה לחתימת הורי התלמיד/ה",
+                details: `הרינו להודיעכם על יציאת השכבה לסמינר לימודי וחווייתי.
+תאריכים: 15-17 במרץ 2026.
+מקום: מדרשת שדה בוקר.
+היציאה מותנית באישור בריאות ובחתימת הורים כחוק. יש להצטייד בציוד אישי, כובע ונעלי הליכה נוחות.`,
+                logoUrl: "https://placehold.co/180x70/ffffff/4f46e5?text=לוגו+המוסד"
+            },
+            submissions: [],
+            isDrawing: false,
+            hasSignature: false,
+            isAdminLoggedIn: false,
+            pendingTabAfterLogin: null
+        };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'seminar-parent-signatures';
+        let db = null;
+        let auth = null;
+        let isFirebaseOnline = false;
+
+        async function initFirebase() {
+            try {
+                let configToUse = null;
+
+                // Check for user-provided custom Firebase config in localStorage
+                const savedCustomConfig = localStorage.getItem('user_firebase_config');
+                if (savedCustomConfig) {
+                    try {
+                        configToUse = JSON.parse(savedCustomConfig);
+                        const txtArea = document.getElementById('customFirebaseConfigInput');
+                        if (txtArea) txtArea.value = JSON.stringify(configToUse, null, 2);
+                    } catch (e) {
+                        console.warn("Invalid saved custom Firebase config", e);
+                    }
+                }
+
+                // Fallback to environment provided Firebase config if available
+                if (!configToUse && typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    configToUse = JSON.parse(__firebase_config);
+                }
+
+                if (configToUse) {
+                    const app = initializeApp(configToUse);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    isFirebaseOnline = true;
+                    updateFirebaseBadge(true, savedCustomConfig ? 'מחובר ל-Firebase אישי' : 'מחובר למערכת');
+
+                    // Listen to template config
+                    const templateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'form_template');
+                    onSnapshot(templateDocRef, (snapshot) => {
+                        if (snapshot.exists()) {
+                            window.appState.template = { ...window.appState.template, ...snapshot.data() };
+                            window.updateTemplateUI();
+                        } else {
+                            setDoc(templateDocRef, window.appState.template);
+                        }
+                    }, (err) => console.warn("Firebase snapshot error:", err));
+
+                    // Listen to submissions stream
+                    const submissionsCollRef = collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
+                    onSnapshot(submissionsCollRef, (snapshot) => {
+                        const items = [];
+                        snapshot.forEach(docSnap => {
+                            items.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        items.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+                        window.appState.submissions = items;
+                        window.renderSubmissionsTable();
+                    }, (err) => console.warn("Submissions snapshot error:", err));
+                } else {
+                    updateFirebaseBadge(false, 'אופליין (מקומי)');
+                    loadLocalData();
+                }
+            } catch (err) {
+                console.warn("Using offline storage:", err);
+                updateFirebaseBadge(false, 'שגיאת חיבור');
+                loadLocalData();
+            }
+        }
+
+        function updateFirebaseBadge(isOnline, text) {
+            const badge = document.getElementById('firebaseStatusBadge');
+            if (!badge) return;
+            badge.innerText = text;
+            if (isOnline) {
+                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
+            } else {
+                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300";
+            }
+        }
+
+        window.saveCustomFirebaseConfig = function() {
+            const rawVal = document.getElementById('customFirebaseConfigInput').value.trim();
+            if (!rawVal) {
+                window.showToast("נא להזין אובייקט Firebase Config תקני", true);
+                return;
+            }
+            try {
+                const parsed = JSON.parse(rawVal);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    window.showToast("קובץ ה-Config חסר שדות חובה (apiKey, projectId)", true);
+                    return;
+                }
+                localStorage.setItem('user_firebase_config', JSON.stringify(parsed));
+                window.showToast("הגדרות Firebase נשמרו! מרענן חיבור...");
+                setTimeout(() => { location.reload(); }, 1200);
+            } catch (e) {
+                window.showToast("פורמט JSON לא תקין. נא לבדוק את התחביר", true);
+            }
+        };
+
+        window.clearCustomFirebaseConfig = function() {
+            localStorage.removeItem('user_firebase_config');
+            document.getElementById('customFirebaseConfigInput').value = '';
+            window.showToast("חיבור Firebase האישי הוסר");
+            setTimeout(() => { location.reload(); }, 1000);
+        };
+
+        function loadLocalData() {
+            const savedTemplate = localStorage.getItem('seminar_template');
+            if (savedTemplate) {
+                try { window.appState.template = JSON.parse(savedTemplate); } catch (e) {}
+            }
+            const savedSubmissions = localStorage.getItem('seminar_submissions');
+            if (savedSubmissions) {
+                try { window.appState.submissions = JSON.parse(savedSubmissions); } catch (e) {}
+            }
+            window.updateTemplateUI();
+            window.renderSubmissionsTable();
+        }
+
+        function saveLocalData() {
+            localStorage.setItem('seminar_template', JSON.stringify(window.appState.template));
+            localStorage.setItem('seminar_submissions', JSON.stringify(window.appState.submissions));
+        }
+
+        window.saveAdminSettings = async function(event) {
+            if (event) event.preventDefault();
+            const mainTitle = document.getElementById('adminMainTitle').value.trim();
+            const subtitle = document.getElementById('adminSubtitle').value.trim();
+            const details = document.getElementById('adminDetails').value.trim();
+            const logoUrl = window.appState.template.logoUrl;
+
+            const updated = { mainTitle, subtitle, details, logoUrl, updatedAt: new Date().toISOString() };
+            window.appState.template = updated;
+            window.updateTemplateUI();
+
+            if (isFirebaseOnline && db) {
+                try {
+                    const templateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'form_template');
+                    await setDoc(templateDocRef, updated, { merge: true });
+                } catch (e) { console.error("Error saving online:", e); }
+            } else {
+                saveLocalData();
+            }
+
+            window.showToast("הגדרות הטופס נשמרו בהצלחה!");
+            window.switchTab('parent-form');
+        };
+
+        window.saveOnScreenEdits = async function() {
+            const mainTitle = document.getElementById('displayMainTitle').innerText.trim();
+            const subtitle = document.getElementById('displaySubtitle').innerText.trim();
+            const details = document.getElementById('displayDetails').innerText.trim();
+            const logoUrl = window.appState.template.logoUrl;
+
+            const updated = { mainTitle, subtitle, details, logoUrl, updatedAt: new Date().toISOString() };
+            window.appState.template = updated;
+            window.updateTemplateUI();
+
+            if (isFirebaseOnline && db) {
+                try {
+                    const templateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'form_template');
+                    await setDoc(templateDocRef, updated, { merge: true });
+                } catch (e) { console.error("Error saving online:", e); }
+            } else {
+                saveLocalData();
+            }
+
+            window.showToast("השינויים שנערכו על המסך נשמרו!");
+        };
+
+        window.handleLogoUpload = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                window.appState.template.logoUrl = e.target.result;
+                document.getElementById('adminLogoPreview').src = e.target.result;
+                document.getElementById('displayLogo').src = e.target.result;
+                window.showToast("תמונת הלוגו עודכנה בהצלחה!");
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.resetDefaultTemplate = function() {
+            if (!confirm("האם להחזיר את ברירת המחדל?")) return;
+            window.appState.template = {
+                mainTitle: "אישור הורים ליציאה לסמינר השנתי",
+                subtitle: "פרטים מלאים, הנחיות בטיחות וטופס הצהרה לחתימת הורי התלמיד/ה",
+                details: `הרינו להודיעכם על יציאת השכבה לסמינר לימודי וחווייתי.
+תאריכים: 15-17 במרץ 2026.
+מקום: מדרשת שדה בוקר.
+היציאה מותנית באישור בריאות ובחתימת הורים כחוק. יש להצטייד בציוד אישי, כובע ונעלי הליכה נוחות.`,
+                logoUrl: "https://placehold.co/180x70/ffffff/4f46e5?text=לוגו+המוסד"
+            };
+            window.updateTemplateUI();
+            window.populateAdminInputs();
+            window.showToast("הטופס שוחזר לברירת המחדל");
+        };
+
+        window.handleFormSubmit = async function(event) {
+            event.preventDefault();
+
+            if (!window.appState.hasSignature) {
+                window.showToast("נא לחתום בתיבת החתימה לפני השליחה", true);
+                return;
+            }
+
+            const canvas = document.getElementById('signatureCanvas');
+            const signatureImage = canvas.toDataURL('image/png');
+
+            const submissionData = {
+                studentName: document.getElementById('studentName').value.trim(),
+                studentClass: document.getElementById('studentClass').value.trim(),
+                parentName: document.getElementById('parentName').value.trim(),
+                parentId: document.getElementById('parentId').value.trim(),
+                parentPhone: document.getElementById('parentPhone').value.trim(),
+                signDate: document.getElementById('signDate').value,
+                notes: document.getElementById('notes').value.trim(),
+                signatureImage: signatureImage,
+                formTitle: window.appState.template.mainTitle,
+                formDetails: window.appState.template.details,
+                logoUrl: window.appState.template.logoUrl,
+                createdAt: new Date().toISOString()
+            };
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<span>שולח...</span>`;
+
+            if (isFirebaseOnline && db) {
+                try {
+                    const submissionsCollRef = collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
+                    await addDoc(submissionsCollRef, submissionData);
+                } catch (e) {
+                    window.appState.submissions.unshift(submissionData);
+                    saveLocalData();
+                }
+            } else {
+                window.appState.submissions.unshift(submissionData);
+                saveLocalData();
+                window.renderSubmissionsTable();
+            }
+
+            window.showToast("הטופס נחתם ונשלח בהצלחה!");
+            document.getElementById('signatureForm').reset();
+            window.clearSignatureCanvas();
+            document.getElementById('signDate').valueAsDate = new Date();
+
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                <span>אישור ושליחת טופס חתום</span>
+            `;
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.deleteSubmission = async function(idOrIndex) {
+            if (!confirm("האם למחוק חתימה זו?")) return;
+
+            if (isFirebaseOnline && db) {
+                const item = window.appState.submissions.find(s => s.id === idOrIndex);
+                if (item && item.id) {
+                    try {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'submissions', item.id);
+                        await deleteDoc(docRef);
+                    } catch (e) { console.error(e); }
+                }
+            } else {
+                if (typeof idOrIndex === 'number') {
+                    window.appState.submissions.splice(idOrIndex, 1);
+                } else {
+                    window.appState.submissions = window.appState.submissions.filter(s => s.id !== idOrIndex);
+                }
+                saveLocalData();
+                window.renderSubmissionsTable();
+            }
+            window.showToast("החתימה נמחקה");
+        };
+
+        // Touch-Optimized Canvas Initializer
+        function initSignatureCanvas() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const placeholder = document.getElementById('canvasPlaceholder');
+
+            function fitCanvasResolution() {
+                const rect = canvas.getBoundingClientRect();
+                if (rect.width === 0 || rect.height === 0) return;
+                const dpr = window.devicePixelRatio || 1;
+                
+                let tempImage = null;
+                if (window.appState.hasSignature) {
+                    tempImage = canvas.toDataURL();
+                }
+
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                ctx.scale(dpr, dpr);
+
+                if (tempImage && window.appState.hasSignature) {
+                    const img = new Image();
+                    img.onload = () => { ctx.drawImage(img, 0, 0, rect.width, rect.height); };
+                    img.src = tempImage;
+                }
+            }
+
+            fitCanvasResolution();
+            window.addEventListener('resize', fitCanvasResolution);
+
+            function getPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches && e.touches.length > 0 ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches && e.touches.length > 0 ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top
+                };
+            }
+
+            function startDrawing(e) {
+                if (e.type === 'touchstart') e.preventDefault();
+                window.appState.isDrawing = true;
+                const pos = getPos(e);
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+                ctx.lineWidth = 3.5;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = '#1e1b4b';
+                if (placeholder) placeholder.classList.add('hidden');
+            }
+
+            function draw(e) {
+                if (!window.appState.isDrawing) return;
+                if (e.type === 'touchmove') e.preventDefault();
+                const pos = getPos(e);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+                window.appState.hasSignature = true;
+            }
+
+            function stopDrawing() {
+                window.appState.isDrawing = false;
+            }
+
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseleave', stopDrawing);
+
+            canvas.addEventListener('touchstart', startDrawing, { passive: false });
+            canvas.addEventListener('touchmove', draw, { passive: false });
+            canvas.addEventListener('touchend', stopDrawing);
+        }
+
+        window.clearSignatureCanvas = function() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            window.appState.hasSignature = false;
+            const placeholder = document.getElementById('canvasPlaceholder');
+            if (placeholder) placeholder.classList.remove('hidden');
+        };
+
+        // Fullscreen & Exit Lock Controls
+        window.isFormSubmitted = false;
+
+        window.enterFullScreenMode = function() {
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch(() => {});
+            } else if (elem.webkitRequestFullscreen) {
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) {
+                elem.msRequestFullscreen();
+            }
+            window.showToast("מצב מסך מלא הופעל. הנעילה פעילה!");
+        };
+
+        // Prevent accidental browser back button / tab closing
+        window.initExitGuard = function() {
+            // Push history state to capture back button
+            history.pushState(null, document.title, location.href);
+            window.addEventListener('popstate', function () {
+                if (!window.isFormSubmitted) {
+                    history.pushState(null, document.title, location.href);
+                    window.showToast("הטופס נעול! יש למלא ולחתום לפני היציאה", true);
+                }
+            });
+
+            // Prevent tab exit/refresh warning
+            window.addEventListener('beforeunload', function (e) {
+                if (!window.isFormSubmitted) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+            initSignatureCanvas();
+            window.initExitGuard();
+
+            // Request full screen on first interaction on mobile
+            document.body.addEventListener('touchstart', function firstTouchFS() {
+                if (!document.fullscreenElement && !window.appState.isAdminLoggedIn) {
+                    window.enterFullScreenMode();
+                }
+                document.body.removeEventListener('touchstart', firstTouchFS);
+            }, { once: true });
+
+            const dateInput = document.getElementById('signDate');
+            if (dateInput) dateInput.valueAsDate = new Date();
+        });
+
+        window.getShareUrl = function() {
+            const currentUrl = window.location.href.split('?')[0];
+            return currentUrl + '?mode=parent';
+        };
+
+        window.openShareModal = function() {
+            const shareUrl = window.getShareUrl();
+            const shareInput = document.getElementById('shareLinkInput');
+            if (shareInput) {
+                shareInput.value = shareUrl;
+            }
+            window.updateShareTargets();
+            const modal = document.getElementById('shareModal');
+            if (modal) modal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.updateShareTargets = function() {
+            const linkInput = document.getElementById('shareLinkInput');
+            const url = linkInput ? linkInput.value.trim() : window.getShareUrl();
+            const qrImg = document.getElementById('shareQrCode');
+
+            if (qrImg) {
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+            }
+        };
+
+        window.closeShareModal = function() {
+            document.getElementById('shareModal').classList.add('hidden');
+        };
+
+        // Mobile Native Share Trigger
+        window.triggerNativeMobileShare = function() {
+            const url = window.getShareUrl();
+            const title = (window.appState && window.appState.template && window.appState.template.mainTitle) || 'אישור הורים לסמינר';
+            if (navigator.share) {
+                navigator.share({
+                    title: title,
+                    text: `שלום רב, אנא היכנסו לקישור הבא למילוי וחתימה על ${title}:`,
+                    url: url
+                }).catch(err => console.log('Share canceled:', err));
+            } else {
+                window.copyShareLink();
+            }
+        };
+
+        window.copyShareLink = function() {
+            const linkInput = document.getElementById('shareLinkInput');
+            if (linkInput) {
+                linkInput.select();
+                document.execCommand('copy');
+                window.showToast("הקישור הועתק ללוח!");
+            }
+        };
+
+        window.shareViaWhatsApp = function() {
+            const linkInput = document.getElementById('shareLinkInput');
+            const url = linkInput ? linkInput.value.trim() : window.getShareUrl();
+            const title = (window.appState && window.appState.template && window.appState.template.mainTitle) || 'אישור הורים לסמינר';
+            const text = encodeURIComponent(`שלום רב,\nאנא היכנסו לקישור הבא למילוי וחתימה על ${title}:\n${url}`);
+            window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
+        };
+
+        window.shareViaEmail = function() {
+            const linkInput = document.getElementById('shareLinkInput');
+            const url = linkInput ? linkInput.value.trim() : window.getShareUrl();
+            const title = (window.appState && window.appState.template && window.appState.template.mainTitle) || 'אישור הורים לסמינר';
+            const subject = encodeURIComponent(`טופס חתימת הורים - ${title}`);
+            const body = encodeURIComponent(`שלום רב,\n\nאנא היכנסו לקישור הבא למילוי וחתימה על הטופס:\n${url}\n\nתודה!`);
+            window.open(`mailto:?subject=${subject}&body=${body}`, '_self');
+        };
+
+        window.handleAuthButtonClick = function() {
+            if (window.appState.isAdminLoggedIn) {
+                window.appState.isAdminLoggedIn = false;
+                window.updateAdminAuthUI();
+                window.switchTab('parent-form');
+                window.showToast("יצאת מאזור מנהל");
+            } else {
+                window.openPasswordModal();
+            }
+        };
+
+        window.openPasswordModal = function(targetTab = null) {
+            window.appState.pendingTabAfterLogin = targetTab;
+            const errEl = document.getElementById('passwordError');
+            if (errEl) errEl.classList.add('hidden');
+            const passInput = document.getElementById('adminPasswordInput');
+            if (passInput) passInput.value = '';
+            const modal = document.getElementById('passwordModal');
+            if (modal) modal.classList.remove('hidden');
+            setTimeout(() => { if (passInput) passInput.focus(); }, 150);
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closePasswordModal = function() {
+            document.getElementById('passwordModal').classList.add('hidden');
+            window.appState.pendingTabAfterLogin = null;
+        };
+
+        window.handlePasswordSubmit = function(event) {
+            event.preventDefault();
+            const passInput = document.getElementById('adminPasswordInput');
+            const pass = passInput ? passInput.value.trim() : '';
+            if (pass === 'sn1234') {
+                window.appState.isAdminLoggedIn = true;
+                window.closePasswordModal();
+                window.updateAdminAuthUI();
+                window.showToast("התחברת בהצלחה כמנהל!");
+                const target = window.appState.pendingTabAfterLogin || 'admin-editor';
+                window.switchTab(target);
+            } else {
+                const errEl = document.getElementById('passwordError');
+                if (errEl) errEl.classList.remove('hidden');
+            }
+        };
+
+        window.updateAdminAuthUI = function() {
+            const isLoggedIn = window.appState.isAdminLoggedIn;
+            const btnIcon = document.getElementById('authBtnIcon');
+            const lock1 = document.getElementById('adminLock1');
+            const lock2 = document.getElementById('adminLock2');
+            const onScreenToolbar = document.getElementById('adminOnScreenToolbar');
+
+            const mainTitleEl = document.getElementById('displayMainTitle');
+            const subtitleEl = document.getElementById('displaySubtitle');
+            const detailsEl = document.getElementById('displayDetails');
+
+            if (isLoggedIn) {
+                if (btnIcon) btnIcon.setAttribute('data-lucide', 'unlock');
+                if (lock1) lock1.classList.add('hidden');
+                if (lock2) lock2.classList.add('hidden');
+                if (onScreenToolbar) onScreenToolbar.classList.remove('hidden');
+
+                [mainTitleEl, subtitleEl, detailsEl].forEach(el => {
+                    if (el) {
+                        el.contentEditable = "true";
+                        el.classList.add('bg-amber-100/50', 'border-2', 'border-dashed', 'border-amber-400/80');
+                    }
+                });
+            } else {
+                if (btnIcon) btnIcon.setAttribute('data-lucide', 'key-round');
+                if (lock1) lock1.classList.remove('hidden');
+                if (lock2) lock2.classList.remove('hidden');
+                if (onScreenToolbar) onScreenToolbar.classList.add('hidden');
+
+                [mainTitleEl, subtitleEl, detailsEl].forEach(el => {
+                    if (el) {
+                        el.contentEditable = "false";
+                        el.classList.remove('bg-amber-100/50', 'border-2', 'border-dashed', 'border-amber-400/80');
+                    }
+                });
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        // Tab Switcher for Mobile Navigation
+        window.switchTab = function(tabId) {
+            if ((tabId === 'admin-editor' || tabId === 'dashboard') && !window.appState.isAdminLoggedIn) {
+                window.openPasswordModal(tabId);
+                return;
+            }
+
+            const parentFormSec = document.getElementById('parentFormSection');
+            const adminEditorSec = document.getElementById('adminEditorSection');
+            const dashboardSec = document.getElementById('dashboardSection');
+
+            const tabFormBtn = document.getElementById('tabFormBtn');
+            const tabAdminBtn = document.getElementById('tabAdminBtn');
+            const tabDashboardBtn = document.getElementById('tabDashboardBtn');
+
+            [tabFormBtn, tabAdminBtn, tabDashboardBtn].forEach(btn => {
+                if (btn) btn.className = "flex flex-col items-center justify-center text-xs font-semibold text-slate-400 transition-all relative";
+            });
+
+            parentFormSec.classList.add('hidden');
+            adminEditorSec.classList.add('hidden');
+            dashboardSec.classList.add('hidden');
+
+            if (tabId === 'parent-form') {
+                parentFormSec.classList.remove('hidden');
+                if (tabFormBtn) tabFormBtn.className = "flex flex-col items-center justify-center text-xs font-semibold text-indigo-600 tab-active transition-all relative";
+            } else if (tabId === 'admin-editor') {
+                adminEditorSec.classList.remove('hidden');
+                if (tabAdminBtn) tabAdminBtn.className = "flex flex-col items-center justify-center text-xs font-semibold text-indigo-600 tab-active transition-all relative";
+                window.populateAdminInputs();
+            } else if (tabId === 'dashboard') {
+                dashboardSec.classList.remove('hidden');
+                if (tabDashboardBtn) tabDashboardBtn.className = "flex flex-col items-center justify-center text-xs font-semibold text-indigo-600 tab-active transition-all relative";
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.updateTemplateUI = function() {
+            const t = window.appState.template;
+            document.getElementById('displayMainTitle').innerText = t.mainTitle || '';
+            document.getElementById('displaySubtitle').innerText = t.subtitle || '';
+            document.getElementById('displayDetails').innerText = t.details || '';
+            if (t.logoUrl) document.getElementById('displayLogo').src = t.logoUrl;
+        };
+
+        window.populateAdminInputs = function() {
+            const t = window.appState.template;
+            document.getElementById('adminMainTitle').value = t.mainTitle || '';
+            document.getElementById('adminSubtitle').value = t.subtitle || '';
+            document.getElementById('adminDetails').value = t.details || '';
+            if (t.logoUrl) document.getElementById('adminLogoPreview').src = t.logoUrl;
+        };
+
+        window.renderSubmissionsTable = function() {
+            const items = window.appState.submissions || [];
+            const mobileCardsContainer = document.getElementById('submissionsMobileCards');
+            const emptyState = document.getElementById('emptySubmissionsState');
+            const badge = document.getElementById('submissionsBadge');
+
+            if (badge) badge.innerText = items.length;
+
+            if (items.length === 0) {
+                if (mobileCardsContainer) mobileCardsContainer.innerHTML = '';
+                if (emptyState) emptyState.classList.remove('hidden');
+                return;
+            }
+
+            if (emptyState) emptyState.classList.add('hidden');
+            let cardsHtml = '';
+
+            items.forEach((item, index) => {
+                const formattedDate = item.signDate ? new Date(item.signDate).toLocaleDateString('he-IL') : '-';
+                const idVal = item.id || index;
+
+                cardsHtml += `
+                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="bg-indigo-100 text-indigo-800 text-[10px] px-2 py-0.5 rounded-md font-extrabold">${escapeHtml(item.studentClass)}</span>
+                                <h4 class="font-bold text-slate-900 text-xs">${escapeHtml(item.studentName)}</h4>
+                            </div>
+                            <span class="text-[10px] text-slate-400 font-mono">${formattedDate}</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-50 p-2 rounded-xl">
+                            <div><span class="text-slate-400 block text-[9px]">הורה:</span> <strong class="text-slate-800 font-bold">${escapeHtml(item.parentName)}</strong></div>
+                            <div><span class="text-slate-400 block text-[9px]">ת"ז:</span> <span class="font-mono text-slate-700">${escapeHtml(item.parentId)}</span></div>
+                            <div><span class="text-slate-400 block text-[9px]">טלפון:</span> <span class="font-mono text-slate-700">${escapeHtml(item.parentPhone)}</span></div>
+                            <div><span class="text-slate-400 block text-[9px]">חתימה:</span> <span class="text-emerald-600 font-bold">חתום ✓</span></div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <img src="${item.signatureImage}" alt="חתימה" class="h-6 max-w-[90px] object-contain border border-slate-200 rounded px-1 bg-white">
+                            <div class="flex items-center gap-1">
+                                <button onclick="window.openViewModal('${idVal}')" class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-[11px] font-bold">צפה</button>
+                                <button onclick='window.downloadSingleItem(${index})' class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-[11px] font-bold shadow">Word</button>
+                                <button onclick="window.deleteSubmission('${idVal}')" class="p-1 bg-rose-50 text-rose-600 rounded-lg">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (mobileCardsContainer) mobileCardsContainer.innerHTML = cardsHtml;
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.downloadSingleItem = function(index) {
+            const item = window.appState.submissions[index];
+            if (item) window.downloadWordDocument(item);
+        };
+
+        window.filterSubmissions = function() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const cards = document.querySelectorAll('#submissionsMobileCards > div');
+            cards.forEach(card => {
+                card.style.display = card.innerText.toLowerCase().includes(query) ? '' : 'none';
+            });
+        };
+
+        window.openViewModal = function(idOrIndex) {
+            const item = window.appState.submissions.find(s => s.id === idOrIndex) || window.appState.submissions[idOrIndex];
+            if (!item) return;
+
+            const modalContent = document.getElementById('modalContent');
+            const downloadBtn = document.getElementById('modalDownloadWordBtn');
+
+            modalContent.innerHTML = `
+                <div class="border-b border-slate-200 pb-2 flex items-center gap-2">
+                    ${item.logoUrl ? `<img src="${item.logoUrl}" class="h-8 object-contain bg-slate-50 p-1 rounded border">` : ''}
+                    <div>
+                        <h4 class="font-bold text-slate-900 text-xs">${escapeHtml(item.formTitle || 'אישור הורים')}</h4>
+                        <p class="text-[10px] text-slate-400">תאריך: ${new Date(item.createdAt || Date.now()).toLocaleDateString('he-IL')}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl text-xs">
+                    <div><strong class="text-slate-400 block text-[10px]">תלמיד/ה:</strong> <span class="font-bold text-slate-800">${escapeHtml(item.studentName)}</span></div>
+                    <div><strong class="text-slate-400 block text-[10px]">כיתה:</strong> <span class="font-bold text-slate-800">${escapeHtml(item.studentClass)}</span></div>
+                    <div><strong class="text-slate-400 block text-[10px]">הורה:</strong> <span class="font-bold text-slate-800">${escapeHtml(item.parentName)}</span></div>
+                    <div><strong class="text-slate-400 block text-[10px]">ת"ז:</strong> <span class="font-mono text-slate-800">${escapeHtml(item.parentId)}</span></div>
+                    <div><strong class="text-slate-400 block text-[10px]">טלפון:</strong> <span class="font-mono text-slate-800">${escapeHtml(item.parentPhone)}</span></div>
+                    <div><strong class="text-slate-400 block text-[10px]">תאריך:</strong> <span class="text-slate-800">${escapeHtml(item.signDate)}</span></div>
+                </div>
+
+                ${item.notes ? `
+                    <div class="bg-amber-50 p-2 rounded-lg border border-amber-200 text-xs">
+                        <strong class="text-amber-900 block text-[10px]">הערות:</strong>
+                        <p class="text-amber-800 leading-tight">${escapeHtml(item.notes)}</p>
+                    </div>
+                ` : ''}
+
+                <div class="space-y-1">
+                    <strong class="text-slate-700 text-[11px] block">חתימה דיגיטלית צרובה:</strong>
+                    <div class="p-2 bg-white rounded-xl border border-slate-200 text-center">
+                        <img src="${item.signatureImage}" alt="חתימה" class="max-h-20 mx-auto object-contain">
+                    </div>
+                </div>
+            `;
+
+            downloadBtn.onclick = () => window.downloadWordDocument(item);
+            document.getElementById('viewModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeModal = function() {
+            document.getElementById('viewModal').classList.add('hidden');
+        };
+
+        window.downloadWordDocument = function(item) {
+            const logoHtml = item.logoUrl ? `<div style="text-align: center; margin-bottom: 10px;"><img src="${item.logoUrl}" style="max-height: 70px;"></div>` : '';
+            const signatureHtml = item.signatureImage ? `<div style="text-align: right; margin-top: 10px;"><img src="${item.signatureImage}" style="max-height: 80px; border-bottom: 2px solid #333;"></div>` : '';
+
+            const content = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>${escapeHtml(item.formTitle || 'אישור הורים')}</title>
+                    <style>
+                        body { font-family: 'Arial', sans-serif; direction: rtl; text-align: right; padding: 20px; color: #1e293b; }
+                        h1 { color: #1e1b4b; font-size: 20pt; text-align: center; }
+                        p { font-size: 11pt; line-height: 1.5; }
+                        .info-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+                        .info-table td { border: 1px solid #cbd5e1; padding: 8px; font-size: 11pt; }
+                        .info-table td.header { background-color: #f1f5f9; font-weight: bold; width: 30%; }
+                        .declaration { background: #fffbeb; border: 1px solid #fcd34d; padding: 10px; font-size: 10pt; margin-top: 15px; }
+                        .signature-box { margin-top: 20px; padding: 10px; border: 1px solid #94a3b8; background: #fafafa; }
+                    </style>
+                </head>
+                <body>
+                    ${logoHtml}
+                    <h1>${escapeHtml(item.formTitle || 'אישור הורים לסמינר')}</h1>
+                    <p style="text-align: center; color: #64748b;">תופק ונחתם בתאריך: ${new Date(item.createdAt || Date.now()).toLocaleDateString('he-IL')}</p>
+                    
+                    <h3>פרטי הפעילות</h3>
+                    <p style="white-space: pre-line; background: #f8fafc; padding: 10px; border: 1px solid #e2e8f0;">${escapeHtml(item.formDetails || '')}</p>
+
+                    <h3>פרטי הצהרה וחתימת הורה</h3>
+                    <table class="info-table">
+                        <tr><td class="header">שם התלמיד/ה:</td><td>${escapeHtml(item.studentName)}</td></tr>
+                        <tr><td class="header">כיתה:</td><td>${escapeHtml(item.studentClass)}</td></tr>
+                        <tr><td class="header">שם ההורה החותם:</td><td>${escapeHtml(item.parentName)}</td></tr>
+                        <tr><td class="header">מספר ת"ז:</td><td>${escapeHtml(item.parentId)}</td></tr>
+                        <tr><td class="header">טלפון:</td><td>${escapeHtml(item.parentPhone)}</td></tr>
+                        <tr><td class="header">תאריך חתימה:</td><td>${escapeHtml(item.signDate)}</td></tr>
+                        ${item.notes ? `<tr><td class="header">הערות רפואיות:</td><td>${escapeHtml(item.notes)}</td></tr>` : ''}
+                    </table>
+
+                    <div class="declaration">
+                        <strong>אישור והצהרה:</strong><br>
+                        אני מצהיר/ה בזאת כי אני ההורה החוקי, קראתי את כל הפרטים וההנחיות, ואני מאשר/ת את יציאתו/ה לסמינר.
+                    </div>
+
+                    <div class="signature-box">
+                        <strong>חתימה דיגיטלית:</strong><br>
+                        ${signatureHtml}
+                    </div>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff', content], { type: 'application/msword;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `אישור_חתום_${sanitizeFilename(item.studentName)}_${item.studentClass}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            window.showToast("קובץ Word הורד בהצלחה!");
+        };
+
+        window.exportAllToWordZip = function() {
+            const items = window.appState.submissions || [];
+            if (items.length === 0) {
+                window.showToast("אין חתימות להורדה", true);
+                return;
+            }
+            items.forEach((item, index) => {
+                setTimeout(() => window.downloadWordDocument(item), index * 300);
+            });
+            window.showToast(`מוריד ${items.length} קבצי Word...`);
+        };
+
+        window.showToast = function(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastInner = document.getElementById('toastInner');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            if (!toast || !toastMessage) return;
+
+            toastMessage.innerText = message;
+            if (isError) {
+                toastInner.className = "bg-rose-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 space-x-reverse border border-rose-700";
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+            } else {
+                toastInner.className = "bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 space-x-reverse border border-slate-700";
+                toastIcon.setAttribute('data-lucide', 'check-circle');
+            }
+            if (window.lucide) lucide.createIcons();
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        };
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        function sanitizeFilename(str) {
+            return (str || 'תלמיד').replace(/[^a-zA-Z0-9\u0590-\u05FF]/g, '_');
+        }
+    </script>
+</body>
+</html>
